@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MCP Providers</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
+      .wrap { max-width: 1020px; margin: 32px auto; padding: 0 16px; }
+      .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      .card { margin-top: 16px; border: 1px solid rgba(127,127,127,.3); border-radius: 12px; padding: 16px; background: rgba(127,127,127,.08); }
+      h1 { margin: 0; font-size: 22px; }
+      h2 { margin: 0 0 10px; font-size: 16px; }
+      label { display: block; margin: 8px 0 6px; opacity: .9; }
+      select, input[type="text"], textarea { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(127,127,127,.35); background: transparent; }
+      textarea { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .row { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+      .row input[type="checkbox"] { transform: scale(1.1); }
+      .btn { display: inline-block; padding: 9px 12px; border-radius: 10px; border: 0; cursor: pointer; background: #22c55e; color: white; font-weight: 700; }
+      .btn2 { display: inline-block; padding: 9px 12px; border-radius: 10px; border: 0; cursor: pointer; background: #ef4444; color: white; font-weight: 700; }
+      .btn3 { display: inline-block; padding: 9px 12px; border-radius: 10px; border: 0; cursor: pointer; background: #0ea5e9; color: white; font-weight: 700; text-decoration: none; }
+      .muted { opacity: .8; font-size: 12px; line-height: 1.5; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th, td { text-align: left; padding: 8px; border-bottom: 1px solid rgba(127,127,127,.2); vertical-align: top; }
+      .ok { color: #22c55e; }
+      .bad { color: #ef4444; }
+      .error { color: #ef4444; font-weight: 600; margin-top: 8px; }
+      a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top">
+        <h1>MCP Providers</h1>
+        <div class="row">
+          <a class="btn3" href="{{ url_for('admin.panel') }}">Back</a>
+          <form method="post" action="{{ url_for('admin.logout_post') }}">
+            <button class="btn2" type="submit">Logout</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Endpoints</h2>
+        <div class="muted">
+          MCP SSE: <code>{{ request.host_url }}mcp/sse</code><br />
+          MCP Streamable HTTP: <code>{{ request.host_url }}mcp</code><br />
+          Settings: <code>{{ home_dir }}/mcp_settings.json</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Default Provider</h2>
+        <form method="post" action="{{ url_for('admin.mcp_default_set') }}">
+          <div class="row">
+            <select name="default_provider">
+              <option value="">(unset)</option>
+              {% for p in providers %}
+                <option value="{{ p.id }}" {% if default_provider == p.id %}selected{% endif %}>{{ p.label }} ({{ p.id }})</option>
+              {% endfor %}
+            </select>
+            <button class="btn" type="submit">Save Default</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Providers</h2>
+        {% if providers %}
+          <table>
+            <thead>
+              <tr>
+                <th>id</th>
+                <th>label</th>
+                <th>model</th>
+                <th>endpoint/base</th>
+                <th>API key</th>
+                <th>status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in providers %}
+                <tr>
+                  <td><code>{{ p.id }}</code></td>
+                  <td>{{ p.label }}</td>
+                  <td>{{ p.model or '-' }}</td>
+                  <td>
+                    {% if p.endpoint_url %}<div><code>{{ p.endpoint_url }}</code></div>{% endif %}
+                    {% if p.base_url %}<div><code>{{ p.base_url }}</code></div>{% endif %}
+                  </td>
+                  <td>
+                    {% if p.api_key_masked %}<span class="ok">{{ p.api_key_masked }}</span>{% else %}<span class="bad">unset</span>{% endif %}
+                    {% if p.api_key_env %}<div class="muted">env: <code>{{ p.api_key_env }}</code></div>{% endif %}
+                  </td>
+                  <td>{% if p.enabled %}<span class="ok">enabled</span>{% else %}<span class="bad">disabled</span>{% endif %}</td>
+                  <td>
+                    <form method="post" action="{{ url_for('admin.mcp_provider_delete') }}">
+                      <input type="hidden" name="id" value="{{ p.id }}" />
+                      <button class="btn2" type="submit">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <div class="muted" style="margin-top: 8px;">To edit, submit the same provider id below.</div>
+        {% else %}
+          <div class="muted">No providers configured yet.</div>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h2>Add / Update Provider</h2>
+        <form method="post" action="{{ url_for('admin.mcp_provider_upsert') }}">
+          <div class="grid">
+            <div>
+              <label>id (unique)</label>
+              <input type="text" name="id" placeholder="my-provider" />
+            </div>
+            <div>
+              <label>label</label>
+              <input type="text" name="label" placeholder="Friendly name" />
+            </div>
+            <div>
+              <label>base_url (optional)</label>
+              <input type="text" name="base_url" placeholder="https://api.example.com" />
+            </div>
+            <div>
+              <label>endpoint_url (optional, takes priority)</label>
+              <input type="text" name="endpoint_url" placeholder="https://api.example.com/v1/chat/completions" />
+            </div>
+            <div>
+              <label>model</label>
+              <input type="text" name="model" placeholder="model-name" />
+            </div>
+            <div>
+              <label>api_key (leave blank to keep existing)</label>
+              <input type="text" name="api_key" placeholder="secret" />
+              <div class="row">
+                <input type="checkbox" name="clear_api_key" value="1" />
+                <div class="muted">clear saved api_key</div>
+              </div>
+            </div>
+            <div>
+              <label>api_key_env (optional)</label>
+              <input type="text" name="api_key_env" placeholder="ENV_VAR_NAME" />
+            </div>
+            <div>
+              <label>auth_header</label>
+              <input type="text" name="auth_header" placeholder="Authorization" />
+            </div>
+            <div>
+              <label>auth_prefix</label>
+              <input type="text" name="auth_prefix" placeholder="Bearer " />
+            </div>
+            <div>
+              <label>timeout (seconds, optional)</label>
+              <input type="text" name="timeout" placeholder="30" />
+            </div>
+          </div>
+          <label>extra_headers (JSON object, optional)</label>
+          <textarea name="extra_headers" placeholder='{"X-Api-Key":"xxx"}'></textarea>
+
+          <div class="row">
+            <input type="checkbox" name="enabled" value="1" checked />
+            <div>enabled</div>
+            <input type="checkbox" name="set_default" value="1" />
+            <div>set as default</div>
+          </div>
+
+          {% if error %}
+            <div class="error">{{ error }}</div>
+          {% endif %}
+
+          <div style="margin-top: 12px;">
+            <button class="btn" type="submit">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </body>
+</html>

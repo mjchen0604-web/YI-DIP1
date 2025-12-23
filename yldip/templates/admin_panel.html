@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>YL-DIP Control Panel</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
+      .wrap { max-width: 980px; margin: 32px auto; padding: 0 16px; }
+      .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      .card { margin-top: 16px; border: 1px solid rgba(127,127,127,.3); border-radius: 12px; padding: 16px; background: rgba(127,127,127,.08); }
+      h1 { margin: 0; font-size: 22px; }
+      h2 { margin: 0 0 10px; font-size: 16px; }
+      .kv { display: grid; grid-template-columns: 180px 1fr; gap: 6px 10px; font-size: 13px; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+      .btn2 { display: inline-block; padding: 9px 12px; border-radius: 10px; border: 0; cursor: pointer; background: #ef4444; color: white; font-weight: 700; }
+      a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top">
+        <h1>YL-DIP Control Panel</h1>
+        <form method="post" action="{{ url_for('admin.logout_post') }}">
+          <button class="btn2" type="submit">Logout</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Endpoints</h2>
+        <div class="kv">
+          <div>Health</div><div><code>{{ request.host_url }}health</code></div>
+          <div>MCP SSE</div><div><code>{{ request.host_url }}mcp/sse</code></div>
+          <div>MCP Streamable HTTP</div><div><code>{{ request.host_url }}mcp</code></div>
+          <div>MCP Control Panel</div><div><a href="{{ url_for('admin.mcp_panel') }}">/admin/mcp</a></div>
+          <div>Settings Path</div><div><code>{{ home_dir }}/mcp_settings.json</code></div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

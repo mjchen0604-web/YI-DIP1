@@ -1,0 +1,17 @@
+services:
+- type: web
+  name: yl-dip-mcp
+  env: docker
+  plan: starter
+  autoDeploy: true
+  disk:
+    name: yl-dip-data
+    mountPath: /data
+    sizeGB: 1
+  envVars:
+  - key: YLDIP_HOME
+    value: /data
+  - key: YLDIP_ADMIN_PASSWORD
+    sync: false
+  - key: YLDIP_SECRET_KEY
+    sync: false
